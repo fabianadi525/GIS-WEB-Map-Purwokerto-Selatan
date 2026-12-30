@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Portal WebGIS Resmi Kecamatan Purwokerto Selatan, Kabupaten Banyumas, Jawa Tengah. Menyajikan peta interaktif batas kelurahan, jaringan jalan, dan sebaran bangunan berbasis data QGIS.">
+  <title>WebGIS Kecamatan Purwokerto Selatan — Kabupaten Banyumas</title>
+
+  <!-- Modern Typography: Inter & Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- OpenLayers v10 (sesuai konfigurasi mapFormat=openlayers pada proyek QGIS) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@v10.11.0/ol.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('webgis_pwt_theme') === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <!-- ================= HEADER / NAVIGATION BAR ================= -->
+  <header class="site-header" id="top-header">
+    <div class="header-inner">
+      <a href="#beranda" class="brand" aria-label="Beranda WebGIS Kecamatan Purwokerto Selatan">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="36" height="36" rx="9" fill="#0D9488"/>
+            <path d="M18 7C13.58 7 10 10.58 10 15C10 20.68 18 29 18 29C18 29 26 20.68 26 15C26 10.58 22.42 7 18 7Z" stroke="white" stroke-width="2" fill="rgba(255,255,255,0.16)"/>
+            <circle cx="18" cy="15" r="3.2" fill="white"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">WEBGIS KECAMATAN PURWOKERTO SELATAN</span>
+          <span class="brand-subtitle">Portal Informasi Geospasial · Kabupaten Banyumas, Jawa Tengah</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" id="main-nav" aria-label="Navigasi utama">
+        <a href="#beranda" class="nav-link active" data-section="beranda">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-10.5z"/></svg>
+          <span>Beranda</span>
+        </a>
+        <a href="#peta-interaktif" class="nav-link" data-section="peta-interaktif">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <span>Peta Interaktif</span>
+        </a>
+        <a href="#informasi" class="nav-link" data-section="informasi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="8" y1="16" x2="8" y2="11"/><line x1="12" y1="16" x2="12" y2="7"/><line x1="16" y1="16" x2="16" y2="13"/></svg>
+          <span>Informasi</span>
+        </a>
+        <a href="#tentang" class="nav-link" data-section="tentang">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>Tentang</span>
+        </a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="theme-toggle-btn" id="btn-theme-toggle" title="Ganti Mode Terang / Gelap" aria-label="Ganti ke mode gelap" aria-pressed="false">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <span class="theme-label">Gelap</span>
+        </button>
+        <a href="#peta-interaktif" class="btn btn-teal btn-sm" id="header-jump-map">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>Buka Peta</span>
+        </a>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Buka menu navigasi" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= HERO SECTION ================= -->
+    <section id="beranda" class="hero-section">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="hero-badge">
+            <span class="badge-dot"></span>
+            <span>Portal Geospasial Resmi · Kode Wilayah 33.02.24</span>
+          </div>
+          <h1>Sistem Informasi Geografis Kecamatan Purwokerto Selatan</h1>
+          <p class="hero-desc">
+            Platform peta interaktif berbasis data spasial QGIS untuk menjelajahi batas administrasi 7 kelurahan, jaringan jalan, serta sebaran bangunan dan fasilitas umum di Kecamatan Purwokerto Selatan, Kabupaten Banyumas.
+          </p>
+          <div class="hero-cta">
+            <a href="#peta-interaktif" class="btn btn-teal" id="hero-explore-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+              <span>Jelajahi Peta</span>
+            </a>
+            <a href="#dashboard-info" class="btn btn-outline-light">
+              <span>Ringkasan Wilayah</span>
+            </a>
+          </div>
+        </div>
+
+        <aside class="hero-meta-card" aria-label="Metadata proyek geospasial">
+          <div class="meta-card-header">
+            <span class="meta-label">Spesifikasi Peta QGIS</span>
+            <span class="meta-crs">EPSG:4326 · WGS 84</span>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-item">
+              <span class="meta-value" id="hero-kelurahan-count">7</span>
+              <span class="meta-caption">Kelurahan</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-value" id="hero-area-total">15,85 km²</span>
+              <span class="meta-caption">Luas Poligon</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-value" id="hero-road-total">232,11 km</span>
+              <span class="meta-caption">Panjang Jalan</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-value" id="hero-building-count">23.280</span>
+              <span class="meta-caption">Objek Poligon</span>
+            </div>
+          </div>
+          <div class="meta-footer">
+            <span>Sumber Proyek: <code>map pwt selatan.qgz</code></span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================= DASHBOARD INFORMASI ================= -->
+    <section id="dashboard-info" class="dashboard-section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">Dashboard Ringkasan Spasial</span>
+            <h2>Ikhtisar Wilayah Kecamatan Purwokerto Selatan</h2>
+          </div>
+          <p class="section-note">Seluruh metrik dihitung langsung dari geometri dan atribut layer QGIS yang tersedia.</p>
+        </div>
+
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <div class="kpi-icon kpi-icon-navy" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            </div>
+            <div class="kpi-body">
+              <span class="kpi-label">Wilayah Administrasi</span>
+              <strong class="kpi-value" id="kpi-kelurahan">7 Kelurahan</strong>
+              <span class="kpi-sub">Berkoh, Karangklesem, Karangpucung, Pwt Kidul, Pwt Kulon, Tanjung, Teluk</span>
+            </div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-icon kpi-icon-teal" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+            </div>
+            <div class="kpi-body">
+              <span class="kpi-label">Total Luas Geometri Wilayah</span>
+              <strong class="kpi-value" id="kpi-luas">15,85 km²</strong>
+              <span class="kpi-sub" id="kpi-luas-ha">1.584,74 Hektar (terhitung dari 7 poligon)</span>
+            </div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-icon kpi-icon-amber" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19L8 5"/><path d="M16 5l4 14"/><path d="M12 6v3"/><path d="M12 12v3"/><path d="M12 18v2"/></svg>
+            </div>
+            <div class="kpi-body">
+              <span class="kpi-label">Jaringan Jalan (Highway)</span>
+              <strong class="kpi-value" id="kpi-jalan">1.820 Segmen</strong>
+              <span class="kpi-sub" id="kpi-jalan-km">Total panjang 232,11 km · 94 nama ruas terdata</span>
+            </div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-icon kpi-icon-slate" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 13v.01"/><path d="M9 17v.01"/></svg>
+            </div>
+            <div class="kpi-body">
+              <span class="kpi-label">Poligon Bangunan Terklip</span>
+              <strong class="kpi-value" id="kpi-bangunan">23.280 Fitur</strong>
+              <span class="kpi-sub" id="kpi-bangunan-area">Luas tapak 2,89 km² · 65 objek bernama</span>
+            </div>
+          </article>
+        </div>
+
+        <div class="analytics-grid">
+          <div class="analytics-card">
+            <div class="analytics-head">
+              <h3>Proporsi Luas Wilayah per Kelurahan</h3>
+              <span class="analytics-tag">Klik baris untuk fokus ke peta</span>
+            </div>
+            <div id="chart-kelurahan-bars" class="bar-list">
+              <div class="skeleton-note">Menghitung distribusi luas kelurahan dari GeoJSON...</div>
+            </div>
+          </div>
+
+          <div class="analytics-card">
+            <div class="analytics-head">
+              <h3>Klasifikasi Jaringan Jalan &amp; Objek Terklip</h3>
+              <span class="analytics-tag">Atribut aktual OpenStreetMap</span>
+            </div>
+            <div class="analytics-split">
+              <div>
+                <h4 class="mini-heading">Ruas Jalan Berdasarkan Kelas (`highway`)</h4>
+                <div id="chart-highway-bars" class="bar-list compact">
+                  <div class="skeleton-note">Memuat klasifikasi jalan...</div>
+                </div>
+              </div>
+              <div>
+                <h4 class="mini-heading">Kategori Bangunan &amp; Fasilitas Teridentifikasi</h4>
+                <div id="chart-amenity-list" class="chip-stat-grid">
+                  <div class="skeleton-note">Memuat kategori objek...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PETA INTERAKTIF WORKSPACE ================= -->
+    <section id="peta-interaktif" class="map-portal-section">
+      <div class="container-fluid">
+        <div class="map-section-titlebar">
+          <div>
+            <span class="section-eyebrow">Eksplorasi Geospasial</span>
+            <h2>Peta Interaktif Kecamatan Purwokerto Selatan</h2>
+          </div>
+          <p class="map-hint-text">Klik objek di peta untuk melihat atribut lengkap, atau gunakan kolom pencarian untuk melompat langsung ke kelurahan, jalan, atau fasilitas.</p>
+        </div>
+
+        <div class="gis-workspace" id="gis-workspace">
+          <!-- Top Map Toolbar -->
+          <div class="map-toolbar">
+            <div class="toolbar-left">
+              <button type="button" class="tool-btn active" id="btn-toggle-layers" title="Tampilkan/Sembunyikan Panel Layer" aria-expanded="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                <span>Layer</span>
+              </button>
+
+              <!-- Search Feature -->
+              <div class="map-search-box" id="map-search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input
+                  type="text"
+                  id="search-input"
+                  placeholder="Cari kelurahan, nama jalan, RSUD, sekolah, kode..."
+                  autocomplete="off"
+                  aria-label="Cari objek di peta"
+                >
+                <button type="button" class="search-clear" id="search-clear" title="Hapus pencarian" hidden>&times;</button>
+                <div class="search-results" id="search-results" role="listbox" hidden></div>
+              </div>
+            </div>
+
+            <div class="toolbar-right">
+              <div class="basemap-inline-wrap">
+                <label for="basemap-select" class="sr-only">Pilih Peta Dasar</label>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <select id="basemap-select" title="Ganti Peta Dasar (Basemap)">
+                  <option value="google">Google Maps (Default QGIS)</option>
+                  <option value="satellite">Citra Satelit (Esri Imagery)</option>
+                  <option value="none">Tanpa Peta Dasar</option>
+                </select>
+              </div>
+
+              <button type="button" class="tool-btn" id="btn-fit-kecamatan" title="Tampilkan Wilayah Keseluruhan (7 Kelurahan)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+                <span class="hide-sm">Wilayah Penuh</span>
+              </button>
+
+              <button type="button" class="tool-btn" id="btn-reset-extent" title="Reset ke Extent Awal QGIS">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3V10.5z"/></svg>
+                <span class="hide-sm">Extent Awal</span>
+              </button>
+
+              <button type="button" class="tool-btn active" id="btn-toggle-info" title="Tampilkan/Sembunyikan Panel Informasi" aria-expanded="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+                <span>Info Peta</span>
+              </button>
+
+              <button type="button" class="tool-btn tool-btn-teal" id="btn-fullscreen" title="Mode Layar Penuh">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                <span class="hide-md">Fullscreen</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 3-Column Interactive GIS Body -->
+          <div class="gis-body">
+            <!-- Left Panel: Layers & Basemaps -->
+            <aside class="gis-sidebar gis-sidebar-left" id="sidebar-layers" aria-label="Pengaturan Layer Peta">
+              <div class="sidebar-header">
+                <h3>Daftar Layer &amp; Fasilitas</h3>
+                <div class="sidebar-header-actions">
+                  <button type="button" class="text-btn" id="btn-layers-all-on" title="Aktifkan semua layer">Semua</button>
+                  <button type="button" class="text-btn" id="btn-layers-only-admin" title="Tampilkan batas &amp; label wilayah saja">Batas</button>
+                  <button type="button" class="text-btn" id="btn-layers-only-poi" title="Tampilkan fasilitas POI &amp; batas wilayah">POI</button>
+                  <button type="button" class="icon-close-btn mobile-only" id="btn-close-layers" aria-label="Tutup panel layer">&times;</button>
+                </div>
+              </div>
+
+              <div class="sidebar-label-bar">
+                <label class="label-toggle-wrap">
+                  <input type="checkbox" id="toggle-kel-labels" checked>
+                  <span>Tampilkan Label Nama Kelurahan</span>
+                </label>
+              </div>
+
+              <div class="sidebar-scroll" id="layer-control-list">
+                <!-- Populated dynamically from CONFIG.layers in js/app.js -->
+              </div>
+
+              <div class="basemap-panel">
+                <div class="basemap-panel-title">Peta Dasar (Basemap)</div>
+                <div class="basemap-grid" id="basemap-cards">
+                  <button type="button" class="basemap-card active" data-basemap="google">
+                    <span class="bm-swatch bm-google"></span>
+                    <span class="bm-name">Google Maps</span>
+                  </button>
+                  <button type="button" class="basemap-card" data-basemap="satellite">
+                    <span class="bm-swatch bm-sat"></span>
+                    <span class="bm-name">Citra Satelit</span>
+                  </button>
+                </div>
+              </div>
+            </aside>
+
+            <!-- Center Map Viewport -->
+            <div class="map-viewport-wrap">
+              <div id="map" class="map-canvas" tabindex="0" aria-label="Peta interaktif Kecamatan Purwokerto Selatan"></div>
+
+              <!-- Map Navigation Controls (Left Rail) -->
+              <div class="map-nav-rail" aria-label="Kontrol navigasi peta">
+                <button type="button" class="map-ctrl-btn" id="ctrl-zoom-in" title="Perbesar (Zoom In)">+</button>
+                <button type="button" class="map-ctrl-btn" id="ctrl-zoom-out" title="Perkecil (Zoom Out)">&minus;</button>
+                <div class="map-ctrl-divider"></div>
+                <button type="button" class="map-ctrl-btn" id="ctrl-home-extent" title="Reset ke Extent Awal QGIS">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3V10.5z"/></svg>
+                </button>
+                <button type="button" class="map-ctrl-btn" id="ctrl-fit-all" title="Zoom ke Seluruh Kecamatan">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/></svg>
+                </button>
+                <button type="button" class="map-ctrl-btn" id="ctrl-clear-select" title="Hapus Highlight Objek">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <!-- Layer Loading Status Pill -->
+              <div class="map-loading-pill" id="map-loading-pill">
+                <span class="spinner" aria-hidden="true"></span>
+                <span id="map-loading-text">Memuat layer spasial...</span>
+              </div>
+
+              <!-- Floating Boundary Detection Tooltip -->
+              <div class="border-hover-tooltip" id="border-hover-tooltip" hidden>
+                <span class="border-tooltip-badge" id="border-tooltip-badge">Batas Wilayah</span>
+                <strong class="border-tooltip-text" id="border-tooltip-text">-</strong>
+                <span class="border-tooltip-sub" id="border-tooltip-sub"></span>
+              </div>
+
+              <!-- Coordinate & Zoom Readout -->
+              <div class="map-status-bar">
+                <div id="map-scale-container" class="map-scale-slot"></div>
+                <div class="coord-pill" id="coord-readout">
+                  <span>Lat: -7.44276</span> · <span>Lon: 109.23795</span> · <span>EPSG:4326</span>
+                </div>
+                <div class="coord-pill region-pill" id="region-readout">Wilayah: —</div>
+              </div>
+
+              <!-- Interactive Popup Overlay -->
+              <div id="map-popup" class="ol-popup" hidden>
+                <div class="ol-popup-header">
+                  <span class="ol-popup-badge" id="popup-layer-badge">Layer</span>
+                  <button type="button" class="ol-popup-close" id="popup-closer" aria-label="Tutup popup">&times;</button>
+                </div>
+                <h4 class="ol-popup-title" id="popup-title">Informasi Objek</h4>
+                <div class="ol-popup-content" id="popup-content"></div>
+                <div class="ol-popup-footer">
+                  <button type="button" class="popup-detail-btn" id="popup-open-detail">Lihat Detail di Panel &rarr;</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Panel: Map Info / Details / Legend -->
+            <aside class="gis-sidebar gis-sidebar-right" id="sidebar-info" aria-label="Informasi Wilayah dan Detail Objek">
+              <div class="sidebar-header">
+                <div class="info-tabs" role="tablist">
+                  <button type="button" class="info-tab active" data-tab="summary" role="tab" aria-selected="true">Ringkasan</button>
+                  <button type="button" class="info-tab" data-tab="detail" role="tab" aria-selected="false">Detail Objek</button>
+                  <button type="button" class="info-tab" data-tab="legend" role="tab" aria-selected="false">Legenda</button>
+                </div>
+                <button type="button" class="icon-close-btn mobile-only" id="btn-close-info" aria-label="Tutup panel informasi">&times;</button>
+              </div>
+
+              <div class="sidebar-scroll">
+                <!-- Tab 1: Ringkasan -->
+                <div class="tab-panel active" id="tab-summary">
+                  <div class="info-region-banner">
+                    <span class="region-subtitle">Wilayah Studi</span>
+                    <h4>Kecamatan Purwokerto Selatan</h4>
+                    <p>Kabupaten Banyumas, Provinsi Jawa Tengah</p>
+                  </div>
+
+                  <div class="mini-kpi-grid">
+                    <div class="mini-kpi">
+                      <span>Luas Total</span>
+                      <strong id="side-total-area">15,85 km²</strong>
+                    </div>
+                    <div class="mini-kpi">
+                      <span>Kelurahan</span>
+                      <strong>7 Wilayah</strong>
+                    </div>
+                    <div class="mini-kpi">
+                      <span>Ruas Jalan</span>
+                      <strong id="side-road-count">1.820</strong>
+                    </div>
+                    <div class="mini-kpi">
+                      <span>Poligon</span>
+                      <strong id="side-building-count">23.280</strong>
+                    </div>
+                  </div>
+
+                  <div class="side-block">
+                    <div class="side-block-title">Daftar Kelurahan (Klik untuk Zoom)</div>
+                    <div class="kelurahan-quick-list" id="sidebar-kelurahan-list">
+                      <!-- Populated dynamically -->
+                    </div>
+                  </div>
+
+                  <div class="side-block">
+                    <div class="side-block-title">Status Layer Aktif</div>
+                    <p class="side-muted" id="side-active-layers-summary">9 dari 9 layer vektor aktif</p>
+                  </div>
+                </div>
+
+                <!-- Tab 2: Detail Objek -->
+                <div class="tab-panel" id="tab-detail">
+                  <div class="detail-empty" id="detail-empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    <h4>Belum Ada Objek Terpilih</h4>
+                    <p>Klik batas kelurahan, ruas jalan, atau poligon bangunan pada peta, atau pilih dari kolom pencarian untuk melihat atribut lengkap.</p>
+                  </div>
+
+                  <div class="detail-content" id="detail-populated-state" hidden>
+                    <div class="detail-layer-row">
+                      <span class="detail-badge" id="detail-layer-badge">Layer</span>
+                      <button type="button" class="text-btn" id="btn-clear-selection-panel">Bersihkan</button>
+                    </div>
+                    <h4 class="detail-title" id="detail-title">Objek Terpilih</h4>
+                    <p class="detail-subtitle" id="detail-subtitle"></p>
+
+                    <div id="detail-overlap-switcher" class="overlap-switcher" hidden>
+                      <span class="overlap-label">Objek lain di titik ini:</span>
+                      <div class="overlap-pills" id="overlap-pills"></div>
+                    </div>
+
+                    <div class="detail-metrics" id="detail-metrics"></div>
+
+                    <div class="detail-actions">
+                      <button type="button" class="btn btn-teal btn-sm btn-full" id="btn-zoom-selected">
+                        Zoom ke Objek Terpilih
+                      </button>
+                    </div>
+
+                    <div class="side-block-title" style="margin-top: 14px;">Atribut Asli QGIS</div>
+                    <div class="attr-table-wrap">
+                      <table class="attr-table" id="detail-attr-table">
+                        <tbody></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Tab 3: Legenda -->
+                <div class="tab-panel" id="tab-legend">
+                  <div class="side-block-title">Simbolisasi Layer QGIS</div>
+                  <p class="side-muted" style="margin-bottom: 12px;">Warna, garis tepi, dan urutan layer dipertahankan sesuai konfigurasi proyek <code>map pwt selatan.qgz</code>.</p>
+                  <div class="legend-list" id="legend-list">
+                    <!-- Populated dynamically -->
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= INFORMASI DATA SPASIAL & KELURAHAN ================= -->
+    <section id="informasi" class="info-section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">Dokumentasi &amp; Inventaris Data</span>
+            <h2>Informasi Data Spasial &amp; Wilayah Administrasi</h2>
+          </div>
+          <p class="section-note">Transparansi struktur layer QGIS, sistem proyeksi, dan rekapitulasi 7 kelurahan di Kecamatan Purwokerto Selatan.</p>
+        </div>
+
+        <div class="info-cards-layout">
+          <div class="table-card">
+            <div class="table-card-header">
+              <h3>Daftar Kelurahan Kecamatan Purwokerto Selatan</h3>
+              <span class="table-pill">Kode Kecamatan: 33.02.24</span>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table" id="table-kelurahan">
+                <thead>
+                  <tr>
+                    <th>Warna</th>
+                    <th>Nama Kelurahan</th>
+                    <th>Kode Kemendagri</th>
+                    <th>Luas (km²)</th>
+                    <th>Luas (ha)</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Populated dynamically from actual GeoJSONs -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <div class="table-card-header">
+              <h3>Inventaris Layer Hasil Proyek QGIS</h3>
+              <span class="table-pill">Proyek: map pwt selatan.qgz</span>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table" id="table-qgis-layers">
+                <thead>
+                  <tr>
+                    <th>Layer QGIS</th>
+                    <th>Sumber File</th>
+                    <th>Tipe Geometri</th>
+                    <th>Jumlah Fitur</th>
+                    <th>Atribut Utama</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PROFIL WILAYAH & TENTANG ================= -->
+    <section id="tentang" class="about-section">
+      <div class="container about-grid">
+        <div class="about-card">
+          <span class="section-eyebrow">Profil Wilayah</span>
+          <h2>Kecamatan Purwokerto Selatan</h2>
+          <p>
+            <strong>Kecamatan Purwokerto Selatan</strong> merupakan salah satu kecamatan di wilayah perkotaan Purwokerto, <strong>Kabupaten Banyumas, Provinsi Jawa Tengah</strong> (Kode Wilayah Kemendagri <code>33.02.24</code>).
+          </p>
+          <p>
+            Secara administratif berdasarkan data batas wilayah dalam proyek QGIS ini, Kecamatan Purwokerto Selatan terdiri atas <strong>7 kelurahan</strong>, yaitu: <strong>Berkoh</strong>, <strong>Karangklesem</strong>, <strong>Karangpucung</strong>, <strong>Purwokerto Kidul</strong>, <strong>Purwokerto Kulon</strong>, <strong>Tanjung</strong>, dan <strong>Teluk</strong>.
+          </p>
+          <div class="about-facts">
+            <div class="fact-row">
+              <span>Rentang Bujur (Longitude)</span>
+              <strong>109.2154° BT – 109.2717° BT</strong>
+            </div>
+            <div class="fact-row">
+              <span>Rentang Lintang (Latitude)</span>
+              <strong>-7.4793° LS – -7.4275° LS</strong>
+            </div>
+            <div class="fact-row">
+              <span>Sistem Referensi Koordinat</span>
+              <strong>WGS 84 (EPSG:4326)</strong>
+            </div>
+            <div class="fact-row">
+              <span>Total Luas Poligon Wilayah</span>
+              <strong id="about-total-area">15,85 km² (1.584,74 ha)</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="about-card about-card-tech">
+          <span class="section-eyebrow">Tentang Portal WebGIS</span>
+          <h2>Arsitektur &amp; Integrasi Data QGIS</h2>
+          <p>
+            Portal ini mengintegrasikan proyek peta <code>map pwt selatan.qgz</code> (QGIS 4.4.0) ke dalam antarmuka web modern menggunakan library <strong>OpenLayers</strong> sesuai konfigurasi <code>mapFormat=openlayers</code> yang tercatat pada proyek QGIS.
+          </p>
+          <ul class="tech-list">
+            <li>
+              <strong>Integritas Data Asli:</strong> Seluruh 9 shapefile asli dikonversi menjadi GeoJSON di folder <code>data/</code> tanpa mengubah atau menghapus satu pun file asli QGIS, dengan tetap menjaga seluruh atribut, koordinat, dan simbolisasi warna.
+            </li>
+            <li>
+              <strong>Performa Optimal:</strong> 23.280 poligon bangunan dirender melalui <code>ol.layer.VectorImage</code> agar navigasi peta tetap responsif di desktop maupun perangkat seluler.
+            </li>
+            <li>
+              <strong>Statistik Terverifikasi:</strong> Seluruh angka luas wilayah, panjang jalan, dan jumlah objek dihitung langsung dari data spasial aktual tanpa data simulasi.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <div class="footer-title">WEBGIS KECAMATAN PURWOKERTO SELATAN</div>
+        <p>Portal Sistem Informasi Geografis Wilayah Kecamatan Purwokerto Selatan, Kabupaten Banyumas, Provinsi Jawa Tengah.</p>
+      </div>
+
+      <div class="footer-links">
+        <h4>Navigasi Portal</h4>
+        <ul>
+          <li><a href="#beranda">Beranda</a></li>
+          <li><a href="#dashboard-info">Dashboard Informasi</a></li>
+          <li><a href="#peta-interaktif">Peta Interaktif</a></li>
+          <li><a href="#informasi">Data Spasial &amp; Kelurahan</a></li>
+          <li><a href="#tentang">Profil &amp; Tentang</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-sources">
+        <h4>Sumber Data &amp; Atribusi</h4>
+        <ul>
+          <li>Proyek Spasial: <code>map pwt selatan.qgz</code> (QGIS 4.4.0)</li>
+          <li>Batas Administrasi: Shapefile Kelurahan Kec. Purwokerto Selatan (<code>33.02.24</code>)</li>
+          <li>Jaringan Jalan &amp; Bangunan: OpenStreetMap Contributors (Clipped Purwokerto Selatan)</li>
+          <li>Peta Dasar: Google Maps, Esri World Imagery</li>
+          <li>Engine Peta: OpenLayers v10.11.0</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container footer-bottom-inner">
+        <span>&copy; 2026 WebGIS Kecamatan Purwokerto Selatan · Kabupaten Banyumas</span>
+        <span>Dikembangkan dengan HTML5, CSS3, Vanilla JS &amp; OpenLayers</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- OpenLayers JS -->
+  <script src="https://cdn.jsdelivr.net/npm/ol@v10.11.0/dist/ol.js"></script>
+  <!-- Bundled Core GeoJSON Data (agar batas wilayah, label, jalan & POI langsung tampil di HTTP maupun file://) -->
+  <script src="data/layers_data.js"></script>
+  <script src="data/roads_data.js"></script>
+  <!-- Modular Application Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
