@@ -10,6 +10,7 @@
 
   let currentSelected = null;
   let currentStats = null;
+  let mapResizeObserver = null;
 
   document.addEventListener('DOMContentLoaded', () => {
     initThemeToggle();
@@ -192,27 +193,6 @@
       renderLegend();
     });
 
-    const btnOnlyPoi = document.getElementById('btn-layers-only-poi');
-    if (btnOnlyPoi) {
-      btnOnlyPoi.addEventListener('click', () => {
-        for (const lcfg of cfg.layers) {
-          mapMod.setLayerVisibility(
-            lcfg.id,
-            lcfg.group === 'poi' || lcfg.group === 'boundary' || lcfg.group === 'admin'
-          );
-        }
-        renderLayerControl();
-        renderLegend();
-      });
-    }
-
-    const labelToggle = document.getElementById('toggle-kel-labels');
-    if (labelToggle) {
-      labelToggle.addEventListener('change', e => {
-        mapMod.setKelurahanLabelsVisible(e.target.checked);
-      });
-    }
-
     // Detail panel actions
     document.getElementById('popup-open-detail').addEventListener('click', () => {
       setRightOpen(true);
@@ -346,56 +326,40 @@
   function initMapEngine() {
     const loadingPill = document.getElementById('map-loading-pill');
     const loadingText = document.getElementById('map-loading-text');
+    const mapElement = document.getElementById('map');
+
+    // Minta OpenLayers menghitung ulang ukuran setelah layout browser selesai.
+    // Ini membantu ketika halaman dibuka di Android atau orientasi layar berubah.
+    function refreshMapSize() {
+      window.requestAnimationFrame(() => {
+        if (!mapElement || !mapElement.isConnected) return;
+
+        const rect = mapElement.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        if (mapMod && typeof mapMod.updateSize === 'function') {
+          mapMod.updateSize();
+        }
+      });
+    }
 
     mapMod.init({
-      onCoreReady: layersMap => {
-        refreshDashboardAndTables();
-        const indexedCount = searchMod.buildIndex(layersMap);
-        const searchInput = document.getElementById('search-input');
-        if (searchInput) {
-          searchInput.placeholder =
-            `Cari dari ${statsUtil.formatInt(indexedCount)} indeks lokasi, kelurahan & jalan...`;
-        }
-        loadingText.textContent = 'Memuat poligon bangunan (23.280 fitur)...';
-      },
-      onLoadProgress: (loaded, total, entry, isError) => {
-        if (!isError) {
-          loadingText.textContent = `Memuat layer ${loaded}/${total}: ${entry.config.displayName}`;
-        }
+      onLoadProgress: (loaded, total, entry) => {
+        loadingText.textContent = `Memuat layer ${loaded}/${total}: ${entry.config.displayName}`;
+        // Perbarui statistik awal segera setelah kelurahan & jalan selesai
         if (entry.config.group === 'admin' || entry.config.id === 'line_highway_pwt_selatan') {
           refreshDashboardAndTables();
         }
       },
-      onAllLoaded: (layersMap, hasError) => {
+      onAllLoaded: layersMap => {
+        loadingPill.hidden = true;
         refreshDashboardAndTables();
         const indexedCount = searchMod.buildIndex(layersMap);
-        const searchInput = document.getElementById('search-input');
-        if (searchInput) {
-          searchInput.placeholder =
-            `Cari dari ${statsUtil.formatInt(indexedCount)} indeks lokasi, kelurahan & jalan...`;
-        }
-        if (hasError && window.location.protocol === 'file:') {
-          const spinner = loadingPill.querySelector('.spinner');
-          if (spinner) spinner.style.display = 'none';
-          loadingText.textContent = 'Batas wilayah, jalan & POI aktif (buka via Live Server untuk 23.280 poligon bangunan).';
-          loadingPill.hidden = false;
-          setTimeout(() => { loadingPill.hidden = true; }, 6500);
-        } else {
-          loadingPill.hidden = true;
-        }
-      },
-      onPoiUpdated: () => {
-        renderLayerControl();
-        renderLegend();
-        if (currentStats) {
-          renderInfoTables(currentStats, mapMod.getLayersMap());
-        }
-        const indexedCount = searchMod.buildIndex(mapMod.getLayersMap());
-        const searchInput = document.getElementById('search-input');
-        if (searchInput) {
-          searchInput.placeholder =
-            `Cari dari ${statsUtil.formatInt(indexedCount)} indeks lokasi, kelurahan & jalan...`;
-        }
+        document.getElementById('search-input').placeholder =
+          `Cari dari ${statsUtil.formatInt(indexedCount)} indeks kelurahan, jalan & bangunan...`;
+
+        // Ukuran peta diperbarui kembali setelah seluruh layer selesai dimuat.
+        refreshMapSize();
       },
       onFeatureSelect: selection => {
         currentSelected = selection;
@@ -412,29 +376,50 @@
       }
     });
 
+    // Observer dibuat satu kali untuk memantau perubahan ukuran elemen peta.
+    if (mapResizeObserver) {
+      mapResizeObserver.disconnect();
+      mapResizeObserver = null;
+    }
+
+    if (mapElement && 'ResizeObserver' in window) {
+      mapResizeObserver = new ResizeObserver(() => refreshMapSize());
+      mapResizeObserver.observe(mapElement);
+    }
+
+    // Perubahan ukuran viewport dan rotasi perangkat mobile.
+    window.addEventListener('resize', refreshMapSize, { passive: true });
+    window.addEventListener('orientationchange', () => {
+      window.setTimeout(refreshMapSize, 250);
+    }, { passive: true });
+
+    // visualViewport menangkap perubahan area tampilan pada browser mobile.
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', refreshMapSize, { passive: true });
+    }
+
+    // Beberapa kali pembaruan awal untuk menunggu CSS dan layout selesai.
+    refreshMapSize();
+    window.setTimeout(refreshMapSize, 300);
+    window.setTimeout(refreshMapSize, 1000);
+
     renderLayerControl();
     renderLegend();
     updateActiveLayerSummary();
   }
 
-  function renderLayerSwatchHtml(c, isLegend = false) {
-    if (c.isPoiLayer && cfg.poiIcons && cfg.poiIcons[c.poiCategory]) {
-      const size = isLegend ? 22 : 20;
-      const uri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cfg.poiIcons[c.poiCategory].svg)}`;
-      return `<img class="layer-swatch-poi" src="${uri}" alt="" width="${size}" height="${size}">`;
-    }
+  function getLayerSwatchStyle(c, isLegend = false) {
     const h = isLegend ? 'height:14px;' : '';
-    const w = isLegend ? 'width:20px;' : '';
     if (c.geomType === 'boundary-kec') {
-      return `<span class="layer-swatch ${c.geomType}" style="${w}background:transparent;border:2px dashed ${c.strokeColor};${h}"></span>`;
+      return `background:transparent;border:2px dashed ${c.strokeColor};${h}`;
     }
     if (c.geomType === 'boundary-kel') {
-      return `<span class="layer-swatch ${c.geomType}" style="${w}background:transparent;border:2px solid ${c.strokeColor};${h}"></span>`;
+      return `background:transparent;border:1.5px dotted ${c.strokeColor};${h}`;
     }
     if (c.geomType === 'line') {
-      return `<span class="layer-swatch ${c.geomType}" style="${w}background:${c.strokeColor};${isLegend ? 'height:5px;' : ''}"></span>`;
+      return `background:${c.strokeColor};${isLegend ? 'height:5px;' : ''}`;
     }
-    return `<span class="layer-swatch ${c.geomType}" style="${w}background:${c.fillColor};border:1.5px solid ${c.strokeColor};${h}"></span>`;
+    return `background:${c.fillColor};border:1px solid ${c.strokeColor};${h}`;
   }
 
   function renderLayerControl() {
@@ -452,16 +437,16 @@
       const isCollapsed = collapsedGroups.has(grp.id);
       const itemsHtml = grpLayers.map(item => {
         const c = item.config;
-        const swatchHtml = renderLayerSwatchHtml(c, false);
+        const swatchStyle = getLayerSwatchStyle(c, false);
         const featCount = item.source.getFeatures().length;
-        const countBadge = featCount > 0 ? `${statsUtil.formatInt(featCount)} ${c.isPoiLayer ? 'titik' : 'fitur'}` : c.geomLabel;
+        const countBadge = featCount > 0 ? `${statsUtil.formatInt(featCount)} fitur` : c.geomLabel;
 
         return `
           <div class="layer-item" data-layer-id="${c.id}">
             <div class="layer-item-top">
               <label class="layer-check-label" title="${statsUtil.escapeHtml(c.qgisName)}">
                 <input type="checkbox" class="layer-visibility-cb" data-id="${c.id}" ${c.visible ? 'checked' : ''}>
-                ${swatchHtml}
+                <span class="layer-swatch ${c.geomType}" style="${swatchStyle}"></span>
                 <span class="layer-name-wrap">
                   <span class="layer-name">${statsUtil.escapeHtml(c.displayName)}</span>
                   <span class="layer-qgis-id">${statsUtil.escapeHtml(c.qgisName)} &middot; ${countBadge}</span>
@@ -548,13 +533,13 @@
     const ordered = mapMod.getLayersOrderedDesc();
     legendList.innerHTML = ordered.map(item => {
       const c = item.config;
-      const swatchHtml = renderLayerSwatchHtml(c, true);
+      const swatchStyle = getLayerSwatchStyle(c, true);
       return `
         <div class="legend-row ${c.visible ? '' : 'inactive'}">
-          ${swatchHtml}
+          <span class="layer-swatch ${c.geomType}" style="width:20px;${swatchStyle}"></span>
           <div class="legend-meta">
             <strong>${statsUtil.escapeHtml(c.displayName)}</strong>
-            <span>${c.isPoiLayer ? 'Ikon POI' : 'QGIS'}: ${statsUtil.escapeHtml(c.qgisName)} (${c.geomLabel})</span>
+            <span>QGIS: ${statsUtil.escapeHtml(c.qgisName)} (${c.geomLabel})</span>
           </div>
         </div>
       `;
@@ -807,21 +792,20 @@
       });
     }
 
-    // Tabel Inventaris Layer QGIS & POI
+    // Tabel Inventaris Layer QGIS
     const qgisTbody = document.querySelector('#table-qgis-layers tbody');
     qgisTbody.innerHTML = cfg.layers.map(lcfg => {
       const entry = layersMap.get(lcfg.id);
       const count = entry ? entry.source.getFeatures().length : 0;
-      const dotColor = lcfg.isPoiLayer || lcfg.isBoundaryOutline ? lcfg.strokeColor : lcfg.fillColor;
       return `
         <tr>
           <td>
-            <span class="swatch-dot" style="display:inline-block;margin-right:7px;background:${dotColor};"></span>
+            <span class="swatch-dot" style="display:inline-block;margin-right:7px;background:${lcfg.fillColor};"></span>
             <strong>${statsUtil.escapeHtml(lcfg.qgisName)}</strong>
           </td>
           <td><code>${statsUtil.escapeHtml(lcfg.sourceFile)}</code></td>
           <td>${statsUtil.escapeHtml(lcfg.geomLabel)}</td>
-          <td>${count > 0 ? statsUtil.formatInt(count) : '0'}</td>
+          <td>${count > 0 ? statsUtil.formatInt(count) : 'Memuat...'}</td>
           <td><code>${statsUtil.escapeHtml(lcfg.keyAttrs)}</code></td>
         </tr>
       `;
